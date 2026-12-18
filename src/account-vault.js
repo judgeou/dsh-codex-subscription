@@ -194,17 +194,26 @@ export class DshOAuthAccountVault {
     if (existing !== undefined) return assertVaultRecord(existing)
     const legacy = await this.#legacyCredential()
     if (legacy === undefined) return undefined
+    return this.#createPayload(legacy.credential, true)
+  }
+
+  async #createPayload(credential, importingLegacy) {
     const id = this.createId()
-    const created = await this.credentials.modifyRecord(this.key, current => {
-      if (current !== undefined) return Promise.resolve(current)
-      return Promise.resolve(grant({
+    const created = await this.credentials.modifyRecord(this.key, async current => {
+      if (current !== undefined) {
+        if (importingLegacy) return current
+        throw new Error('Codex credential store changed during first sign-in')
+      }
+      return grant({
         version: VERSION,
         activeId: id,
         legacyAccountId: id,
-        accounts: [{ id, label: DEFAULT_LABEL, credential: legacy.credential }],
-      }))
+        accounts: [{ id, label: DEFAULT_LABEL, credential }],
+      })
     })
-    return assertVaultRecord(created)
+    const payload = assertVaultRecord(created)
+    if (!importingLegacy) await this.#syncLegacy(payload)
+    return payload
   }
 
   async #modifyPayload(update) {
@@ -218,6 +227,11 @@ export class DshOAuthAccountVault {
       return grant(next)
     })
     const payload = assertVaultRecord(nextRecord)
+    await this.#syncLegacy(payload, previousLegacy)
+    return payload
+  }
+
+  async #syncLegacy(payload, previousLegacy) {
     const legacy = payload.accounts.find(account => account.id === payload.legacyAccountId)?.credential
     try {
       if (legacy === undefined) {
@@ -230,7 +244,6 @@ export class DshOAuthAccountVault {
       // prevent rollback mirroring, but must not make a committed switch look failed.
       this.onLegacySyncFailure()
     }
-    return payload
   }
 
   list() {
@@ -352,8 +365,8 @@ export class DshOAuthAccountVault {
         const initial = await update(undefined)
         if (initial === undefined) return undefined
         const credential = sanitizeOAuthCredential(initial)
-        await this.credentials.set(this.legacyRef, JSON.stringify(credential))
-        await this.#ensurePayload()
+        // Commit the account first. The rollback mirror may be read-only or stale.
+        await this.#createPayload(credential, false)
         return clone(credential)
       }
       let result

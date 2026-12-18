@@ -1,4 +1,5 @@
 import { CHANNEL } from './rpc-contract.js'
+import { createSignInTracker } from './login-progress.js'
 const DEFAULT_TIMEOUT_MS = 10_000
 
 const STATUS_ERROR_CODES = new Set([
@@ -167,6 +168,7 @@ export function createAccountStatusController(rpc, options = {}) {
   }
 
   return Object.freeze({
+    signIn: createSignInTracker(),
     getSnapshot: () => snapshot,
     subscribe(listener) {
       listeners.add(listener)

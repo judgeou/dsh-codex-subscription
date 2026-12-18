@@ -224,6 +224,28 @@ test('pi credential adapter can create and delete the first vault account', asyn
   assert.equal(backend.readRef('CODEX_OAUTH'), undefined)
 })
 
+test('first sign-in commits directly to the account vault even when legacy refs are unavailable', async () => {
+  for (const readOnly of [false, true]) {
+    const backend = memoryCredentials()
+    backend.resolve = async () => undefined
+    if (readOnly) backend.set = async () => { throw new Error('read-only legacy ref') }
+    const options = { key: 'accounts', legacyRef: 'CODEX_OAUTH', createId: () => 'first' }
+    const vault = new DshOAuthAccountVault(backend, options)
+    const store = new DshOAuthCredentialStore(backend, 'CODEX_OAUTH', [], { vault })
+    await store.modify('openai-codex', () => oauth('first'))
+    assert.deepEqual(await new DshOAuthAccountVault(backend, options).readActive(), oauth('first'))
+    if (!readOnly) assert.deepEqual(JSON.parse(backend.readRef('CODEX_OAUTH')), oauth('first'))
+  }
+})
+
+test('a failed first account commit leaves no legacy sign-in behind', async () => {
+  const backend = memoryCredentials()
+  backend.modifyRecord = async () => { throw new Error('write failed') }
+  const vault = new DshOAuthAccountVault(backend, { key: 'accounts', legacyRef: 'CODEX_OAUTH' })
+  await assert.rejects(vault.modifyActive(() => oauth('first')), /write failed/)
+  assert.equal(backend.readRef('CODEX_OAUTH'), undefined)
+})
+
 test('auth service adds a second account through isolated temporary credentials', async () => {
   const backend = memoryCredentials({ refs: { CODEX_OAUTH: JSON.stringify(oauth('one')) } })
   const ids = ['local-1', 'local-2']

@@ -52,16 +52,16 @@ const publicPrompt = prompt => ({
   ...(typeof prompt.placeholder === 'string' ? { placeholder: prompt.placeholder } : {}),
 })
 
-const PUBLIC_FAILURES = new Set(['account-claim', 'network', 'token-exchange', 'callback', 'account-mismatch'])
+const PUBLIC_FAILURES = new Set(['account-claim', 'network', 'token-exchange', 'callback', 'account-mismatch', 'credential-store'])
 const publicFailure = kind => PUBLIC_FAILURES.has(kind) ? kind : undefined
 
 function classifyLoginFailure(error) {
   if (error?.code === 'account-mismatch') return 'account-mismatch'
   const message = error instanceof Error ? error.message : ''
-  if (/token exchange failed/iu.test(message)) return 'token-exchange'
-  if (/fetch failed|\b(?:ECONN|ENOTFOUND|ETIMEDOUT|CERT_|socket|network)\b/iu.test(message)) return 'network'
+  if (/token exchange (?:failed|response missing fields)/iu.test(message)) return 'token-exchange'
+  if (/fetch failed|\b(?:ECONN\w*|ENOTFOUND|ETIMEDOUT|CERT_\w*|socket|network)\b/iu.test(message)) return 'network'
   if (/extract accountId|account[_ -]?id/iu.test(message)) return 'account-claim'
-  if (/credential|credentials-local|OAuth JSON/iu.test(message)) return 'credential-store'
+  if (/credential|account vault|OAuth JSON/iu.test(message)) return 'credential-store'
   if (/Missing authorization code|State mismatch|callback/iu.test(message)) return 'callback'
   return 'provider'
 }
@@ -210,12 +210,14 @@ export class CodexLoginCoordinator {
       .then(async () => {
         if (controller.signal.aborted) return
         const status = await this.auth.status()
+        if (controller.signal.aborted) return
+        if (status.authenticated !== true) throw new Error('Codex credential store did not confirm sign-in')
         session.view = {
           id,
           provider: 'openai-codex',
           method,
           phase: 'authenticated',
-          authenticated: status.authenticated === true,
+          authenticated: true,
           ...(typeof status.expiresAt === 'number' ? { expiresAt: status.expiresAt } : {}),
         }
       })
@@ -234,6 +236,7 @@ export class CodexLoginCoordinator {
           if (restrictionMessage(error?.message) !== undefined) throw error
           if (label !== undefined || renewId !== undefined) throw error
           const status = await this.auth.status()
+          if (controller.signal.aborted) return
           if (status.authenticated === true) {
             session.view = {
               id,
@@ -248,6 +251,7 @@ export class CodexLoginCoordinator {
         } catch {
           // Preserve the provider failure when credential state cannot be read.
         }
+        if (controller.signal.aborted) return
         diagnosticLog.error('login', `sign-in failed (${classifyLoginFailure(error)})`, error)
         session.view = {
           id,

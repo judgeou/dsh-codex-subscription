@@ -525,6 +525,7 @@ export const en = {
   "failed_network": "The network connection failed during sign-in. Check the network or proxy and try again.",
   "failed_token_exchange": "Authorization finished, but exchanging it for a token failed. Try again; if it keeps happening, check the network or proxy.",
   "failed_callback": "The browser did not send the authorization back. Try again, or use device code sign-in.",
+  "failed_credential_store": "DSH could not save or read the sign-in credentials after authorization. Check read and write access to the DSH configuration folder, restart DSH and try again.",
   "accountRetry": "Retry",
   "accountRetrying": "Retrying account status…",
   "accountCredentialUnavailable": "The saved sign-in credentials are temporarily unavailable. Retry; saved sign-in information will not be deleted.",

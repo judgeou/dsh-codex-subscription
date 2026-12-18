@@ -306,6 +306,70 @@ test('support diagnostics identify OAuth transport failures without exposing pro
   assert.doesNotMatch(JSON.stringify(coordinator.supportState()), /127\.0\.0\.1|7890/u)
 })
 
+test('provider completion without a readable login is a safe credential failure', async () => {
+  for (const method of ['browser', 'device_code']) {
+    const coordinator = new CodexLoginCoordinator({
+      async login() {},
+      async status() { return { authenticated: false } },
+    })
+    const result = await coordinator.start({ method })
+    assert.equal(result.phase, 'failed')
+    assert.equal(result.failure, 'credential-store')
+    assert.equal(result.authenticated, false)
+    assert.deepEqual(coordinator.supportState(), { method, phase: 'failed', failure: 'credential-store' })
+  }
+})
+
+test('a missing account after a successful login poll does not silently dismiss the sign-in form', async () => {
+  const flow = { id: 'login-test', method: 'browser', phase: 'waiting_browser' }
+  const result = await readLoginProgress({
+    flow,
+    async readFlow() { return { ...flow, phase: 'authenticated', authenticated: true } },
+    async readAccount() { return { authenticated: false } },
+  })
+  assert.equal(result.account, undefined)
+  assert.equal(result.flow.phase, 'failed')
+  assert.equal(result.flow.failure, 'credential-store')
+})
+
+test('closing a login during credential verification keeps the flow cancelled', async () => {
+  const reading = Promise.withResolvers()
+  const status = Promise.withResolvers()
+  const coordinator = new CodexLoginCoordinator({
+    async login(interaction) {
+      interaction.notify({ type: 'auth_url', url: 'https://auth.openai.com/oauth/authorize' })
+    },
+    async status() { reading.resolve(); return status.promise },
+  })
+  const { id } = await coordinator.start({ method: 'browser' })
+  await reading.promise
+  await coordinator.cancel(id)
+  status.resolve({ authenticated: true })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(coordinator.read(id).phase, 'cancelled')
+})
+
+test('a stale sign-in handle allows retry when there is no saved login', async () => {
+  const result = await readLoginProgress({
+    flow: { id: 'old', method: 'browser' },
+    async readFlow() { throw new Error('unknown Codex login') },
+    async readAccount() { return { authenticated: false } },
+  })
+  assert.equal(result.flow.phase, 'failed')
+  assert.equal(result.account, undefined)
+})
+
+test('an existing signed-in account cannot confirm a failed add or renewal poll', async () => {
+  const flow = { id: 'renew', method: 'browser' }
+  const failed = { ...flow, phase: 'failed', failure: 'account-mismatch' }
+  const result = await readLoginProgress({
+    flow, accountFlow: true,
+    async readFlow() { return failed },
+    async readAccount() { return { authenticated: true } },
+  })
+  assert.deepEqual(result, { flow: failed })
+})
+
 test('login polling recovers an authenticated account after the flow RPC is lost', async () => {
   const account = { authenticated: true, provider: 'openai-codex', type: 'oauth' }
   const next = await readLoginProgress({

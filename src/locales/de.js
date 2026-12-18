@@ -510,6 +510,7 @@ export default {
   "failed_network": "Die Netzwerkverbindung ist während der Anmeldung fehlgeschlagen. Prüfe Netzwerk oder Proxy und versuche es erneut.",
   "failed_token_exchange": "Autorisierung abgeschlossen, aber der Token-Austausch ist fehlgeschlagen. Versuche es erneut; falls das Problem bestehen bleibt, prüfe Netzwerk oder Proxy.",
   "failed_callback": "Der Browser hat die Autorisierung nicht zurückgegeben. Versuche es erneut oder melde dich mit einem Gerätecode an.",
+  "failed_credential_store": "DSH konnte die Anmeldedaten nach der Autorisierung nicht speichern oder lesen. Prüfe die Lese- und Schreibrechte für den DSH-Konfigurationsordner, starte DSH neu und versuche es erneut.",
   "accountRetry": "Erneut versuchen",
   "accountRetrying": "Kontostatus wird erneut geprüft…",
   "accountCredentialUnavailable": "Die gespeicherten Anmeldedaten sind vorübergehend nicht verfügbar. Versuche es erneut; gespeicherte Anmeldedaten werden nicht gelöscht.",

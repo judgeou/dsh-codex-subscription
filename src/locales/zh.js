@@ -507,6 +507,7 @@ export const zh = {
   "failed_network": "登录时网络连接失败。请检查网络或代理后重试。",
   "failed_token_exchange": "授权已完成，但换取令牌失败。请重试；反复出现时请检查网络或代理。",
   "failed_callback": "没有收到浏览器的授权回调。请重试，或改用设备码登录。",
+  "failed_credential_store": "授权后未能保存或读取登录凭据。请检查 DSH 配置目录的读写权限，重启 DSH 后重试。",
   "accountRetry": "重试",
   "accountRetrying": "正在重试账户状态…",
   "accountCredentialUnavailable": "登录凭据暂时不可用。请重试；不会删除已保存的登录信息。",

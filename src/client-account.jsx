@@ -6,7 +6,7 @@ import { CHANNEL, unwrap, accountStatusErrorText, maskEmail, notifyQuickQuota, a
 import { isAccessFailureMessage, SIGN_IN_RENEW } from './http-failure.js'
 import { recoveryCall } from './client-recovery.js'
 import { AccountQuota, useAccountQuotas } from './client-account-quota.jsx'
-const LOGIN_FAILURES = ['account-claim', 'network', 'token-exchange', 'callback', 'account-mismatch']
+const LOGIN_FAILURES = ['account-claim', 'network', 'token-exchange', 'callback', 'account-mismatch', 'credential-store']
 export function AccountEmail({ candidate, fallback, t, emailVisible, onClick }) {
   if (typeof candidate?.email !== 'string' || candidate.email.length === 0) {
     return <span title={t('emailUnavailable')}>{fallback ?? candidate?.label ?? t('emailUnavailable')}</span>
@@ -22,7 +22,7 @@ export function AccountEmail({ candidate, fallback, t, emailVisible, onClick }) 
 
 const signedInIds = account => account?.authenticated === true ? (account.accounts ?? []).map(candidate => candidate.id).filter(id => typeof id === 'string') : []
 
-export function AccountCard({ rpc, t, account, setAccount, onSignedOut, active = true, revision }) {
+export function AccountCard({ rpc, t, account, signIn, setAccount, onSignedOut, active = true, revision }) {
   const [flow, setFlow] = useState()
   const flowGeneration = useRef(0)
   const [manualCode, setManualCode] = useState('')
@@ -41,6 +41,19 @@ export function AccountCard({ rpc, t, account, setAccount, onSignedOut, active =
   const call = (endpoint, payload = {}) => recoveryCall(rpc, endpoint, payload)
 
   useEffect(() => {
+    const pending = signIn?.resume()
+    if (!pending) return
+    let live = true
+    setBusy(true)
+    void pending.then(handle => {
+      if (!live) return
+      setFlow(handle)
+      setBusy(false)
+    })
+    return () => { live = false }
+  }, [signIn])
+
+  useEffect(() => {
     if (emailVisibilityKey === accountVisibilityKey) return
     setEmailVisible(false)
     setEmailVisibilityKey(accountVisibilityKey)
@@ -54,18 +67,15 @@ export function AccountCard({ rpc, t, account, setAccount, onSignedOut, active =
     const timer = window.setInterval(() => {
       if (reading) return
       reading = true
-      const read = accountFlow
-        ? call('login/status', { id: flow.id }).then(async nextFlow => ({
-            flow: nextFlow,
-            account: nextFlow.phase === 'authenticated' ? await call('status') : undefined,
-          }))
-        : readLoginProgress({
-            flow,
-            readFlow: () => call('login/status', { id: flow.id }),
-            readAccount: () => call('status'),
-          })
+      const read = readLoginProgress({
+        flow,
+        accountFlow,
+        readFlow: () => call('login/status', { id: flow.id }),
+        readAccount: () => call('status'),
+      })
       void read.then(next => {
         if (!live || generation !== flowGeneration.current) return
+        if (['failed', 'cancelled', 'authenticated'].includes(next.flow.phase)) signIn?.clear(flow.id)
         setFlow(next.flow)
         setError(undefined)
         if (next.account !== undefined) {
@@ -86,7 +96,12 @@ export function AccountCard({ rpc, t, account, setAccount, onSignedOut, active =
   const begin = (method, target = adding ? { label: `Account ${accounts.length + 1}` } : {}) => {
     flowGeneration.current += 1
     setFlow(undefined); setBusy(true); setError(undefined)
-    void call('login/start', { method, openExternal: true, ...target }).then(setFlow)
+    const request = call('login/start', { method, openExternal: true, ...target })
+    if (target.label === undefined && target.renewId === undefined) signIn?.start(request)
+    void request.then(next => {
+      if (['failed', 'cancelled'].includes(next.phase)) signIn?.clear(next.id)
+      setFlow(next)
+    })
       .catch(() => setError(t('failed'))).finally(() => setBusy(false))
   }
   const cancel = () => {
@@ -94,6 +109,7 @@ export function AccountCard({ rpc, t, account, setAccount, onSignedOut, active =
     flowGeneration.current += 1
     setBusy(true); setError(undefined)
     void call('login/cancel', { id: flow.id }).then(next => {
+      signIn?.clear(flow.id)
       setFlow(accountFlow ? undefined : next)
       if (accountFlow) { setAdding(false); setRenewId(undefined); return undefined }
       return call('status').then(account => {

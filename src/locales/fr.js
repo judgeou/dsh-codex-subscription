@@ -510,6 +510,7 @@ export default {
   "failed_network": "La connexion réseau a échoué pendant la connexion. Vérifiez le réseau ou le proxy et réessayez.",
   "failed_token_exchange": "L’autorisation a abouti, mais l’échange contre un jeton a échoué. Réessayez ; si le problème persiste, vérifiez le réseau ou le proxy.",
   "failed_callback": "Le navigateur n’a pas renvoyé l’autorisation. Réessayez ou utilisez la connexion par code d’appareil.",
+  "failed_credential_store": "DSH n’a pas pu enregistrer ou lire les identifiants après l’autorisation. Vérifiez les droits de lecture et d’écriture du dossier de configuration de DSH, redémarrez DSH et réessayez.",
   "accountRetry": "Réessayer",
   "accountRetrying": "Nouvelle tentative de lecture de l’état du compte…",
   "accountCredentialUnavailable": "Les identifiants de connexion enregistrés sont temporairement indisponibles. Réessayez ; les informations de connexion enregistrées ne seront pas supprimées.",

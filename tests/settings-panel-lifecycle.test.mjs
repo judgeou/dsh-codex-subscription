@@ -13,6 +13,8 @@ import { createSubscriptionRpcHandler } from '../src/subscription-rpc.js'
 import { PROJECT_URL, accountStatusErrorText, maskEmail, unwrap, usageFailureText, validDate } from '../src/client-shared.js'
 import { quotaReadingIsStale } from '../src/quota-forecast-view.js'
 import { SIGN_IN_RENEW } from '../src/http-failure.js'
+import { createAccountStatusController } from '../src/account-status-controller.js'
+import { readLoginProgress } from '../src/login-progress.js'
 
 // Compile the actual components in memory. The hook/clock host below exercises
 // their effects and retained state, without pretending to be browser acceptance.
@@ -403,6 +405,47 @@ test('yielding the model menu keeps speed available in settings and maps saved l
     h.render()
     assert.equal(speed().props.snapshot.speedMode, 'fast')
   } finally { h.dispose() }
+})
+
+test('reopening settings during browser sign-in resumes the same poll without retaining the authorization URL', async t => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const calls = []
+  const start = deferred()
+  const { signIn } = createAccountStatusController()
+  let account = { authenticated: false }
+  const rpc = { async call(_channel, endpoint, payload) {
+    calls.push(endpoint)
+    if (endpoint === 'login/start') return start.promise
+    if (endpoint === 'login/status') {
+      assert.equal(payload.id, 'flow')
+      return { id: 'flow', method: 'browser', phase: 'authenticated', authenticated: true }
+    }
+    if (endpoint === 'status') return { authenticated: true }
+    assert.fail(endpoint)
+  } }
+  const mount = () => component('client-account.jsx', 'AccountCard', {
+    account, signIn, rpc, t: key => key, setAccount(next) { account = next }, onSignedOut() {},
+  }, {
+    './login-progress.js': { readLoginProgress },
+    './client-shared.js': { notifyQuickQuota() {} },
+    './client-account-quota.jsx': { useAccountQuotas: () => ({ entries: {} }) },
+  })
+  const first = await mount()
+  nodes(first.tree, node => node.props.children === 'browserLogin')[0].props.onClick()
+  first.dispose()
+  const reopened = await mount()
+  try {
+    start.resolve({ id: 'flow', method: 'browser', phase: 'waiting_browser', authUrl: 'https://auth.openai.com/?state=private' })
+    await flush()
+    assert.deepEqual(await signIn.resume(), { id: 'flow', method: 'browser', phase: 'starting' })
+    reopened.render()
+    t.mock.timers.tick(800)
+    await flush()
+    reopened.render({ account })
+    assert.deepEqual(calls, ['login/start', 'login/status', 'status'])
+    assert.equal(account.authenticated, true)
+    assert.equal(signIn.resume(), undefined)
+  } finally { reopened.dispose() }
 })
 
 test('account changes re-mask email and signing out requires a separate confirmation', async () => {

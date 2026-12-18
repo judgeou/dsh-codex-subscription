@@ -510,6 +510,7 @@ export default {
   "failed_network": "Falló la conexión de red durante el inicio de sesión. Comprueba la red o el proxy e inténtalo de nuevo.",
   "failed_token_exchange": "La autorización se completó, pero no se pudo intercambiar por un token. Inténtalo de nuevo; si el problema persiste, comprueba la red o el proxy.",
   "failed_callback": "El navegador no devolvió la autorización. Inténtalo de nuevo o usa el inicio de sesión con código de dispositivo.",
+  "failed_credential_store": "DSH no pudo guardar o leer las credenciales tras la autorización. Revisa los permisos de lectura y escritura de la carpeta de configuración de DSH, reinicia DSH y vuelve a intentarlo.",
   "accountRetry": "Reintentar",
   "accountRetrying": "Volviendo a consultar el estado de la cuenta…",
   "accountCredentialUnavailable": "Las credenciales de inicio de sesión guardadas no están disponibles temporalmente. Reintenta; la información de inicio de sesión guardada no se eliminará.",

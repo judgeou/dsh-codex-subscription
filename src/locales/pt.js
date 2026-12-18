@@ -510,6 +510,7 @@ export default {
   "failed_network": "A conexão de rede falhou durante a autenticação. Verifique a rede ou o proxy e tente novamente.",
   "failed_token_exchange": "A autorização foi concluída, mas houve falha ao trocar o código por um token. Tente novamente; se o problema persistir, verifique a rede ou o proxy.",
   "failed_callback": "O navegador não enviou a autorização de volta. Tente novamente ou use o login com código do dispositivo.",
+  "failed_credential_store": "O DSH não conseguiu salvar ou ler as credenciais após a autorização. Verifique as permissões de leitura e gravação da pasta de configuração do DSH, reinicie o DSH e tente novamente.",
   "accountRetry": "Tentar novamente",
   "accountRetrying": "Tentando ler o status da conta novamente…",
   "accountCredentialUnavailable": "As credenciais de login salvas estão temporariamente indisponíveis. Tente novamente; as informações de login salvas não serão excluídas.",

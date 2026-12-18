@@ -147,7 +147,6 @@ export function apply(ctx, config = {}) {
   const hostVersion = hostDshVersion()
   diagnosticLog.info('plugin', `loaded ${PACKAGE_VERSION}`, `DSH ${hostVersion ?? 'unknown'}, node ${process.version}, ${process.platform}`)
   setAuthFailureLogger((message, detail) => diagnosticLog.error('auth', message, detail))
-  registerCodeMode(ctx, hostVersion)
   const network = createCodexNetworkTransport({
     onModelProxyProtocol: event => diagnosticLog.info('model-connection', `socket #${event.socketId} ${event.protocol} request #${event.requestNumber}`),
   })
@@ -222,7 +221,19 @@ export function apply(ctx, config = {}) {
     const credential = await store.read(PROVIDER)
     return credential?.type === 'oauth' ? credential.accountId : undefined
   }
-  const compaction = createCompactionBridge({ enabled: () => settings.get().compactionMode === 'cloud', accountScope })
+  const resolveAgentPreset = sessionId => {
+    const agent = ctx.get?.('agents')?.get?.(sessionId)
+    return agent && ctx.get?.('agentPresets')?.composedPreset?.(agent.ctx)
+  }
+  const compaction = createCompactionBridge({
+    enabled: () => settings.get().compactionMode === 'cloud', accountScope,
+    codeModeSession: id => typeof id === 'string' && ctx.get?.('codexCompactionPolicy') && resolveAgentPreset(id) === 'codex-mode'
+      ? ctx.get('agents').get(id)?.session : undefined,
+  })
+  registerCodeMode(ctx, hostVersion, process, {
+    metadata: id => modelCatalog.metadata(id),
+    compactRemote: compaction.compactRemote,
+  })
   const reasoning = createReasoningBridge({
     enabled: () => normalizeReasoningCache(settings.get().reasoningCache) === 'on',
     supportsModel: id => modelCatalog.metadata(id)?.supportsReasoningEffortUpdates === true,
@@ -284,10 +295,7 @@ export function apply(ctx, config = {}) {
     compaction,
     reasoning,
     resolveConversationPreferences: resolveRequestPreferences,
-    resolveAgentPreset: sessionId => {
-      const agent = ctx.get?.('agents')?.get?.(sessionId)
-      return agent && ctx.get?.('agentPresets')?.composedPreset?.(agent.ctx)
-    },
+    resolveAgentPreset,
     resolveCustomInstructions: () => settings.get()[CUSTOM_INSTRUCTIONS_FIELD],
     resolveInputImageDetail: () => settings.get()[INPUT_IMAGE_DETAIL_FIELD],
     resolveReasoningSummary: () => settings.get()[REASONING_SUMMARY_FIELD],

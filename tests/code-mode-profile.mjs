@@ -53,6 +53,27 @@ try {
   assert.match(output, /shell_command/)
   assert.match(output, /"outputVerbosity"/)
   assert.match(output, /"reasoningSummary"/)
+  // Drive the installed Agent loop with synthetic completions. The third
+  // request crosses pressure only when its as-yet uncommitted input counts.
+  const requests = []
+  const context = { contextWindow: 60000 }
+  async function* stream(request) {
+    requests.push(request)
+    yield { type: 'block-end', index: 0, block: { type: 'text', text: request.purpose ? 'handoff' : 'OK' } }
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  }
+  ctx.llm.resolveModelInfo = async () => ({ context })
+  ctx.llm.prepareCall = async config => ({ config, context, stream })
+  ctx.llm.stream = stream
+  for (const size of [75000, 21000, 120000, 5]) {
+    agent.followup({ role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'a'.repeat(size) }] })
+    await agent.whenIdle()
+  }
+  assert.deepEqual(requests.map(r => r.purpose), [undefined, undefined, 'compaction', undefined, undefined])
+  const users = r => r.messages.filter(m => m.source?.kind === 'user').map(m => m.content[0].text.length)
+  assert.deepEqual(users(requests[2]), [75000])
+  assert.deepEqual(users(requests[3]), [21000, 120000])
+  assert.ok(requests[4].messages.some(m => m.source?.kind === 'compact-checkpoint'))
   console.log('PASS Electron preset registration and execution')
 } finally {
   try { await host?.ctx.fiber.dispose() }

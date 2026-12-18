@@ -1,6 +1,6 @@
 {
   "name": "dsh-codex-subscription",
-  "version": "3.4.0",
+  "version": "3.4.1-dev.0",
   "packageManager": "pnpm@11.26.0",
   "description": "Use ChatGPT and Codex subscriptions in DeepSeek Harness with OAuth, multi-account quota, web search, connectors, images, sketch board, voice, phone remote control, and Skydive on Mac",
   "type": "module",
@@ -8,6 +8,7 @@
   "exports": {
     ".": "./lib/index.js",
     "./code-mode": "./lib/code-mode.js",
+    "./code-mode-compaction": "./lib/code-mode-compaction.js",
     "./client": "./lib/client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json",

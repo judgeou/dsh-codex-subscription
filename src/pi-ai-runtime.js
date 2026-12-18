@@ -214,6 +214,7 @@ export function openaiCodexSubscriptionProvider({
         })
         const preferred = {
           ...withUserPreferences(withCacheableInstructions(withAudio, model), instructions, model),
+          ...(compaction?.isRemoteTrigger?.() && metadata?.useResponsesLite ? { parallel_tool_calls: false } : {}),
           ...(textVerbosity === undefined ? {} : { text: { ...(withAudio.text ?? {}), verbosity: textVerbosity } }),
           ...(serviceTier === undefined ? {} : { service_tier: serviceTier }),
         }
@@ -470,7 +471,8 @@ export function openaiCodexSubscriptionProvider({
     const primary = !reviewRequest && purpose === undefined
     const instructions = primary ? resolveCustomInstructions()?.trim() : ''
     // pi-ai binds the grammar input field before onPayload, for both SSE and WebSocket.
-    const context = primary ? withCodeModeExec(normalized, model, piAi, options?.sessionId, resolveAgentPreset) : normalized
+    const context = primary || compaction?.isRemoteTrigger?.()
+      ? withCodeModeExec(normalized, model, piAi, options?.sessionId, resolveAgentPreset) : normalized
     const source = { method, model, context, options, purpose }
     // DSH reserves output locally. Its replay bridge owns mid-turn effort changes.
     const subscriptionModel = { ...model, compat: { ...model.compat, supportsMaxOutputTokens: false, supportsMidConvoEffort: false } }

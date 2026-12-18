@@ -150,6 +150,7 @@ function visibleModel(value, displayNames, now) {
     input: input.length > 0 ? input : ['text'],
     contextWindow: positiveInteger(value.context_window) ?? positiveInteger(value.max_context_window),
     effectiveContextWindowPercent: effectiveContextPercent(value.effective_context_window_percent),
+    ...(positiveInteger(value.auto_compact_token_limit) === undefined ? {} : { autoCompactTokenLimit: value.auto_compact_token_limit }),
     ...(positiveInteger(value.max_context_window) === undefined ? {} : { maxContextWindow: value.max_context_window }),
     reasoning: supported.length > 0,
     supportsReasoningEffortUpdates: value.supports_reasoning_effort_updates === true,

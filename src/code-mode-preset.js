@@ -25,7 +25,10 @@ function codeModePreset() {
       plugin('tool-document'),
       {
         id: 'compaction', name: 'cordis:group', group: true, isolate: { compaction: true },
-        config: [plugin('compaction-basic'), plugin('command-compact')],
+        config: [
+          { id: 'compaction-basic', name: 'dsh-codex-subscription/code-mode-compaction' },
+          plugin('command-compact'),
+        ],
       },
       {
         id: 'delegation', name: 'cordis:group', group: true,
@@ -39,12 +42,16 @@ function codeModePreset() {
   }
 }
 
-export function registerCodeMode(ctx, version, { platform, arch } = process) {
+export function registerCodeMode(ctx, version, { platform, arch } = process, policy) {
   if (platform !== 'win32' || arch !== 'x64') return
   if (!version || compareVersions(version, '0.3.0-rc.2') < 0) return
   const profile = ctx.get?.('profileContext')
   // A linked standalone bundle may activate later in the same loader pass.
   if (!profile?.installAnchor || profile.startedBundles?.includes('@local/dsh-codex-mode')) return
+  if (policy) {
+    ctx.provide('codexCompactionPolicy')
+    ctx.set('codexCompactionPolicy', policy)
+  }
   ctx.inject(['agentPresets'], async scope => {
     const preset = codeModePreset()
     if (scope.agentPresets.definitions?.has(preset.id)) return

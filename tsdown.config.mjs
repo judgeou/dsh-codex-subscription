@@ -180,7 +180,7 @@ function clientBundle(entry, fileName, chunk) {
 export default defineConfig([
   {
     name: id,
-    entry: { index: 'src/index.js', 'code-mode': 'src/code-mode.js' },
+    entry: { index: 'src/index.js', 'code-mode': 'src/code-mode.js', 'code-mode-compaction': 'src/code-mode-compaction.js' },
     outDir: 'lib', format: ['esm'], platform: 'node', target: 'es2024',
     fixedExtension: false, dts: false, clean: false,
     deps: { alwaysBundle: ['@deepseek-ai/dsh-home-paths'], neverBundle: hostExternal },

@@ -63,17 +63,18 @@ test('all README languages retain navigation, installation commands, media and s
 })
 
 test('compatibility rechecks update every existing language and still work on older two-README tags', () => {
+  // Rechecks start from a published release, even when main is on a dev build.
+  const stable = read('dsh-codex.ps1').match(/\$PackageVersion = '(\d+\.\d+\.\d+)'/u)?.[1]
+  assert.ok(stable)
   for (const [readmes, preview] of [[files.slice(0, 2), false], [files, false], [files, true]]) {
     const tmp = mkdtempSync(join(tmpdir(), 'dsh-readme-'))
     try {
       for (const name of [...readmes, 'package.json', 'compatibility.json', 'dsh-codex.ps1']) cpSync(resolve(root, name), join(tmp, name))
-      if (preview) {
-        const path = join(tmp, 'package.json')
-        const manifest = JSON.parse(readFileSync(path, 'utf8'))
-        const [major, minor, patch] = manifest.version.replace(/-.*$/u, '').split('.').map(Number)
-        manifest.version = `${major}.${minor}.${patch + 1}-beta.0`
-        writeFileSync(path, JSON.stringify(manifest))
-      }
+      const path = join(tmp, 'package.json')
+      const manifest = JSON.parse(readFileSync(path, 'utf8'))
+      const [major, minor, patch] = stable.split('.').map(Number)
+      manifest.version = preview ? `${major}.${minor}.${patch + 1}-beta.0` : stable
+      writeFileSync(path, JSON.stringify(manifest))
       const compatibility = JSON.parse(read('compatibility.json'))
       const result = spawnSync(process.execPath, [resolve(root, 'scripts/prepare-compat-release.mjs'), '--root', tmp, '--dsh-version', compatibility.latestTested, '--recheck'], { encoding: 'utf8' })
       assert.equal(result.status, 0, result.stderr)
@@ -81,7 +82,7 @@ test('compatibility rechecks update every existing language and still work on ol
       for (const name of readmes) {
         const body = readFileSync(join(tmp, name), 'utf8')
         assert.ok(body.includes(`dsh-codex-subscription@${version}`), name)
-        assert.ok(!body.includes(`dsh-codex-subscription@${JSON.parse(read('package.json')).version}`), name)
+        assert.ok(!body.includes(`dsh-codex-subscription@${stable}`), name)
       }
     } finally { rmSync(tmp, { recursive: true, force: true }) }
   }

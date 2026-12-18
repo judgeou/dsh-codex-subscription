@@ -265,6 +265,10 @@ This uses configuration updates documented in OpenAI's [reasoning guide](https:/
 
 Choose the mode under **Settings → Codex → Models → Advanced → Cloud compaction**. SSE is the standard connection mode.
 
+**Codex Code Mode** checks the history and incoming messages before each model step. It uses the lowest of 90% of the raw window, the model catalog's auto-compaction limit, and the effective window after output reservations. A 272,000-token model with a 95% effective window and no other limits triggers at 244,800 tokens. The new input stays outside the summary.
+
+By default DSH summarizes older history and keeps recent requests and complete tool exchanges when possible. With cloud compaction enabled, this preset first tries a separate Codex V2 request over SSE. It replays recent user text, the encrypted checkpoint and subsequent messages, saving the checkpoint with the first successful continuation. DSH keeps its local history, so the displayed usage can exceed the active request size. Changes to the account, model or covered history, disabling cloud compaction, or a checkpoint older than seven days cause the plugin to use the current DSH history. Remote failures fall back to a DSH text summary. DSH still handles manual `/compact` and overflow recovery.
+
 | What you want | Recommended setup | What happens to history |
 | --- | --- | --- |
 | Let DSH manage long conversations | Leave **Cloud compaction** off (default). | DSH replaces an older range with a text summary and can retain recent turns. Reasoning items from the replaced range leave the request. On GPT-6.2 Sol, a changed prefix can also cause the server to drop recent reasoning items that DSH still sends. |

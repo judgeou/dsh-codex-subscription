@@ -4,6 +4,9 @@ This project depends on software distributed under its own terms. The dependency
 
 | Project | Role | License | Source |
 | --- | --- | --- | --- |
+| OpenAI Codex v0.179.0 | Bundled Windows x64 Code Mode host | Apache-2.0 | https://github.com/openai/codex/releases/tag/rust-v0.179.0 |
+| OpenAI Codex 2e60c87 | Astra instructions adapted at runtime for DSH, Code Mode gRPC protocol and exec grammar | Apache-2.0, see [LICENSE](native/code-mode/upstream/LICENSE) and [NOTICE](native/code-mode/upstream/NOTICE) | https://github.com/openai/codex/tree/2e60c87ce2f7faf9ad518854ca40fd1d9882b067 |
+| protobufjs 8.8.1 | Code Mode protocol serialization | BSD-3-Clause | https://github.com/protobufjs/protobuf.js |
 | DeepSeek Harness packages | Plugin host, client slots, credential and LLM interfaces | MIT | https://github.com/deepseek-ai/deepseek-harness |
 | `@openai/codex` 0.153.4 | Optional official DSH Codex subagent runtime, installed as a dependency | Apache-2.0 | https://github.com/openai/codex |
 | `@earendil-works/pi-ai` 0.82.1 | OpenAI Codex OAuth, model catalog, Responses transport, and WebSocket continuation | MIT | https://github.com/earendil-works/pi |

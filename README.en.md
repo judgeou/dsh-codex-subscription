@@ -215,6 +215,8 @@ Click **Show pairing code** on the computer, then scan the QR code or enter the 
 
 ## All features
 
+**Codex Code Mode** is built in. In DSH Desktop 0.3.0-rc.2 or later on Windows x64, select this preset and a GPT model in a new session. `exec` runs JavaScript in the official V8 host and `wait` collects subsequent output. Tools use the session workspace, permissions and approvals. Each local directory prefers `AGENTS.md` and `AGENTS.local.md`, falling back to the corresponding Claude files when both are absent. Workspace or permission changes, cancellation and restarts can reset cells and `store`. If `@local/dsh-codex-mode` is enabled, disable it after installing this version and restart DSH to switch to the built-in preset.
+
 Model access and quota depend on your account.
 
 <details>

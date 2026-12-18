@@ -197,6 +197,8 @@ dsh --profile headless "只回复：ok"
 
 ## 全部功能
 
+**Codex Code Mode** 已内置于插件。在 Windows x64 的 DSH 桌面版（0.3.0-rc.2 及以上）新建会话，选择该预设和 GPT 模型即可使用。`exec` 在官方 V8 宿主中运行 JavaScript，`wait` 取回后续输出。工具沿用会话工作区、权限和审批。每个本地目录优先加载 `AGENTS.md` 和 `AGENTS.local.md`，两者都不存在时才加载该目录的 `CLAUDE.md` 和 `CLAUDE.local.md`。切换工作区或权限、取消任务或重启可能清空单元和 `store`。若已启用独立插件 `@local/dsh-codex-mode`，请在安装合并版后停用独立版并重启 DSH，以切换到同名的内置预设。
+
 模型权限和额度以账号实际返回为准。
 
 <details>

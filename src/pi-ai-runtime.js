@@ -5,6 +5,7 @@ import { diagnosticLog } from './diagnostic-log.js'
 import { withNativeAudioAttachments } from './codex-audio.js'
 import { redactRequest } from './failure-capture.js'
 import { hoistLeadingSystem, runtimeVersions, understandsSystemMessages } from './pi-ai-compat.js'
+import { withCodeModeExec } from './code-mode-exec.js'
 import { openaiCodexProvider as createOpenAICodexProvider } from '@earendil-works/pi-ai/providers/openai-codex'
 import { isContextOverflow } from '@earendil-works/pi-ai'
 import { normalizeTransportEvent, safeFetchFailure, websocketFailureEvidence } from './transport-failure.js'
@@ -143,6 +144,7 @@ export function openaiCodexSubscriptionProvider({
   resolveCustomInstructions = () => '',
   resolveOutputVerbosity = () => OUTPUT_VERBOSITY_DEFAULT,
   resolveConversationPreferences,
+  resolveAgentPreset,
   resolveInputImageDetail = () => undefined,
   resolveReasoningSummary = () => undefined,
   resolveContextMode = () => undefined,
@@ -459,12 +461,16 @@ export function openaiCodexSubscriptionProvider({
   }
   const routed = (method, model, transcript, options) => {
     // A pi-ai that predates system messages in the transcript gets them as systemPrompt and tools.
-    const context = understandsSystemMessages(runtimeVersions().piAi) ? transcript : hoistLeadingSystem(transcript)
-    const reviewRequest = isDshAutoReview(context)
-    const route = reviewRoute(model, context)
+    const { piAi } = runtimeVersions()
+    const normalized = understandsSystemMessages(piAi) ? transcript : hoistLeadingSystem(transcript)
+    const reviewRequest = isDshAutoReview(normalized)
+    const route = reviewRoute(model, normalized)
     // Older DSH/pi-ai combinations drop the auxiliary purpose before dispatching the provider.
     const purpose = options?.purpose ?? retryBridge.currentPurpose()
-    const instructions = !reviewRequest && purpose === undefined ? resolveCustomInstructions()?.trim() : ''
+    const primary = !reviewRequest && purpose === undefined
+    const instructions = primary ? resolveCustomInstructions()?.trim() : ''
+    // pi-ai binds the grammar input field before onPayload, for both SSE and WebSocket.
+    const context = primary ? withCodeModeExec(normalized, model, piAi, options?.sessionId, resolveAgentPreset) : normalized
     const source = { method, model, context, options, purpose }
     // DSH reserves output locally. Its replay bridge owns mid-turn effort changes.
     const subscriptionModel = { ...model, compat: { ...model.compat, supportsMaxOutputTokens: false, supportsMidConvoEffort: false } }

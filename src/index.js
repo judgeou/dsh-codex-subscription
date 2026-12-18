@@ -77,6 +77,7 @@ import { createSubagentBackendSwitcher, createSubscriptionSubagent, loadSubagent
 import { createSubagentCli } from './subagent-cli.js'
 import { createSubagentDefaults, normalizeSubagentModel } from './subagent-defaults.js'
 import { hostDshVersion, inspectSubagentRuntime } from './subagent-runtime.js'
+import { registerCodeMode } from './code-mode-preset.js'
 import { createCompactionBridge } from './subscription-compaction.js'
 import { createSubscriptionConnection } from './subscription-connection.js'
 import { readSubscriptionCredentials } from './subscription-credentials.js'
@@ -143,8 +144,10 @@ export const Config = z.object(Object.fromEntries(Object.entries(settingsFields)
 export function apply(ctx, config = {}) {
   const settings = createSettingsAdapter(ctx, config)
   if (!process.env.NODE_TEST_CONTEXT) diagnosticLog.attach(dshHomePath('state', 'codex-subscription', 'diagnostic-log.jsonl'))
-  diagnosticLog.info('plugin', `loaded ${PACKAGE_VERSION}`, `DSH ${hostDshVersion() ?? 'unknown'}, node ${process.version}, ${process.platform}`)
+  const hostVersion = hostDshVersion()
+  diagnosticLog.info('plugin', `loaded ${PACKAGE_VERSION}`, `DSH ${hostVersion ?? 'unknown'}, node ${process.version}, ${process.platform}`)
   setAuthFailureLogger((message, detail) => diagnosticLog.error('auth', message, detail))
+  registerCodeMode(ctx, hostVersion)
   const network = createCodexNetworkTransport({
     onModelProxyProtocol: event => diagnosticLog.info('model-connection', `socket #${event.socketId} ${event.protocol} request #${event.requestNumber}`),
   })
@@ -281,6 +284,10 @@ export function apply(ctx, config = {}) {
     compaction,
     reasoning,
     resolveConversationPreferences: resolveRequestPreferences,
+    resolveAgentPreset: sessionId => {
+      const agent = ctx.get?.('agents')?.get?.(sessionId)
+      return agent && ctx.get?.('agentPresets')?.composedPreset?.(agent.ctx)
+    },
     resolveCustomInstructions: () => settings.get()[CUSTOM_INSTRUCTIONS_FIELD],
     resolveInputImageDetail: () => settings.get()[INPUT_IMAGE_DETAIL_FIELD],
     resolveReasoningSummary: () => settings.get()[REASONING_SUMMARY_FIELD],

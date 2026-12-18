@@ -15,7 +15,7 @@
   },
   "files": [
     "lib/*.js",
-    "native/code-mode/",
+    "native/code-mode/upstream/",
     "native/linux-voice-helper.py",
     "native/macos-skydive-helper.swift",
     "locale/*.json",

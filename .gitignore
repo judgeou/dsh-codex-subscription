@@ -2,6 +2,7 @@ node_modules/
 .artifacts/
 output/
 *.tgz
+/native/code-mode/*.exe*
 *.log
 .DS_Store
 Thumbs.db

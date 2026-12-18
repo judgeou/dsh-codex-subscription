@@ -9,7 +9,7 @@ function plugin(name, config, id = name) {
 function codeModePreset() {
   return {
     id: 'codex-mode', name: 'Codex Code Mode', order: 6,
-    description: 'GPT · Codex JavaScript exec / wait · Windows x64 · v0.179.0',
+    description: 'GPT · Codex JavaScript exec / wait · Windows x64',
     plugins: [
       plugin('time-context'),
       plugin('tool-pwsh'),

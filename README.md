@@ -199,6 +199,8 @@ dsh --profile headless "只回复：ok"
 
 **Codex Code Mode** 已内置于插件。在 Windows x64 的 DSH 桌面版（0.3.0-rc.2 及以上）新建会话，选择该预设和 GPT 模型即可使用。`exec` 在官方 V8 宿主中运行 JavaScript，`wait` 取回后续输出。工具沿用会话工作区、权限和审批。每个本地目录优先加载 `AGENTS.md` 和 `AGENTS.local.md`，两者都不存在时才加载该目录的 `CLAUDE.md` 和 `CLAUDE.local.md`。切换工作区或权限、取消任务或重启可能清空单元和 `store`。若已启用独立插件 `@local/dsh-codex-mode`，请在安装合并版后停用独立版并重启 DSH，以切换到同名的内置预设。
 
+首次运行 `exec` 时，插件从 OpenAI 的 GitHub Releases 下载约 20 MiB 的 Windows x64 宿主压缩包，核验压缩包和可执行文件的 SHA-256 后按版本缓存。每次启动前都会复核文件，缓存有效时可离线启动宿主。升级插件时，仅在指定的宿主版本变化或缓存损坏时重新下载。离线安装可将[对应版本的官方文件](https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-code-mode-host-x86_64-pc-windows-msvc.exe)保存为 `%LOCALAPPDATA%\dsh-codex-subscription\code-mode\0.179.0\codex-code-mode-host.exe`。
+
 模型权限和额度以账号实际返回为准。
 
 <details>

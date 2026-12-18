@@ -1,26 +1,18 @@
 import { spawn } from 'node:child_process'
-import { createHash, randomUUID } from 'node:crypto'
-import { createReadStream } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { connect } from 'node:http2'
 import { Duplex } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import protobuf from 'protobufjs'
+import { codeModeHost } from './code-mode-binary.js'
 
 const assets = new URL('../native/code-mode/', import.meta.url)
-const binary = fileURLToPath(new URL('codex-code-mode-host.exe', assets))
-const digest = '99dda69333934211bbe36af14bd281dfd9627f82926bb383dd48d40758217cfa'
 const api = protobuf.loadSync(fileURLToPath(new URL('upstream/codex.code_mode.v1.proto', assets)))
   .lookupService('codex.code_mode.v1.CodeModeHost')
 
 // gRPC over a private stdio pair. No listening socket or credential exchange.
 class Transport {
-  static async open() {
-    const hash = createHash('sha256')
-    for await (const chunk of createReadStream(binary)) hash.update(chunk)
-    if (hash.digest('hex') !== digest) throw Error('Code Mode host SHA-256 mismatch')
-    return new Transport()
-  }
-  constructor() {
+  constructor(binary) {
     const child = this.child = spawn(binary, ['--listen', 'grpc+stdio://'], {
       windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'], cwd: fileURLToPath(assets),
       env: { SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP },
@@ -103,9 +95,9 @@ export class CodeMode {
   cells = new Map()
   executions = new Map()
   constructor() {
-    this.ready = Transport.open().then(transport => {
-      this.transport = transport
-      if (this.error) { transport.close(this.error); throw this.error }
+    this.ready = codeModeHost.ensure().then(binary => {
+      if (this.error) throw this.error
+      this.transport = new Transport(binary)
       return this.subscribe()
     }).catch(error => { this.error = error; throw error })
     this.ready.catch(() => {})

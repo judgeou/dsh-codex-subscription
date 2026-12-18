@@ -103,8 +103,10 @@ export async function apply(ctx) {
       if (!stateOwner) throw Error('Code Mode requires an agent session')
       let host = hosts.get(stateOwner)
       if (host?.error) {
+        const started = Boolean(host.transport)
         await release(stateOwner)
-        throw Error('Code Mode was interrupted. Stored values and cells have reset. Check prior effects before retrying.')
+        if (started) throw Error('Code Mode was interrupted. Stored values and cells have reset. Check prior effects before retrying.')
+        host = undefined
       }
       if (!host) {
         if (args.cell_id) throw Error('No active cell in this session')

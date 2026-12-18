@@ -11,7 +11,7 @@ function session(t, handlers = {}) {
   const catalog = buildCatalog(Object.keys(handlers).map(name => ({ name, parameters: {}, description: name })))
   const call = (name, input) => dispatch(catalog, handlers, null, name, input)
   return async args => (await host.observe(typeof args === 'string' ? { code: args } : args,
-    [...catalog.values()].map(entry => entry.spec), call, AbortSignal.timeout(6000))).map(item => item.text?.text)
+    [...catalog.values()].map(entry => entry.spec), call, AbortSignal.timeout(90000))).map(item => item.text?.text)
 }
 
 test('pragma rejects invalid code and options', () => {

@@ -43,7 +43,7 @@ try {
   assert.deepEqual(ctx.tools.getAll(agent).map(tool => tool.name), ['exec', 'wait'])
   const code = 'text(ALL_TOOLS.map(t => t.name)); text(await tools.codex_subscription_preferences({ action: "read" }))'
   const batch = await ctx.tools.execute({
-    agent, toolStep: ToolStep.capture(ctx.tools, agent), signal: AbortSignal.timeout(8000),
+    agent, toolStep: ToolStep.capture(ctx.tools, agent), signal: AbortSignal.timeout(90000),
     calls: [{ type: 'tool-call', id: crypto.randomUUID(), name: 'exec', arguments: JSON.stringify({ code }) }],
   })
   const { result } = batch.results[0]

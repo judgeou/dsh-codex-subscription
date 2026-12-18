@@ -217,6 +217,8 @@ Click **Show pairing code** on the computer, then scan the QR code or enter the 
 
 **Codex Code Mode** is built in. In DSH Desktop 0.3.0-rc.2 or later on Windows x64, select this preset and a GPT model in a new session. `exec` runs JavaScript in the official V8 host and `wait` collects subsequent output. Tools use the session workspace, permissions and approvals. Each local directory prefers `AGENTS.md` and `AGENTS.local.md`, falling back to the corresponding Claude files when both are absent. Workspace or permission changes, cancellation and restarts can reset cells and `store`. If `@local/dsh-codex-mode` is enabled, disable it after installing this version and restart DSH to switch to the built-in preset.
 
+The first `exec` downloads a pinned Windows x64 host from OpenAI’s GitHub Releases (about 20 MiB compressed). The plugin verifies SHA-256 for the archive and executable and rechecks the cached executable before each launch. Plugin updates reuse the cache until the host version changes or verification fails. For offline setup, save the [official executable](https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-code-mode-host-x86_64-pc-windows-msvc.exe) as `%LOCALAPPDATA%\dsh-codex-subscription\code-mode\0.179.0\codex-code-mode-host.exe`.
+
 Model access and quota depend on your account.
 
 <details>

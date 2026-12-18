@@ -51,7 +51,7 @@ for (const [script, description] of [
 ]) test(description, { skip: !desktop }, () => {
   const file = fileURLToPath(new URL(script, import.meta.url))
   const result = spawnSync(process.env.DSH_NODE_EXECUTABLE, [file], {
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, timeout: 30000, encoding: 'utf8',
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, timeout: 110000, encoding: 'utf8',
   })
   assert.ifError(result.error)
   assert.equal(result.status, 0, result.stderr || result.stdout)

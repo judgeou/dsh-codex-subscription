@@ -81,7 +81,7 @@ try {
     const prompt = renderPrompt(await ctx.systemPrompt.assemble({scope:agent,toolStep}))
     assert.match(prompt, /^You are Codex/)
     assert.match(prompt,/echo/)
-    const batch = await ctx.tools.execute({agent,toolStep,signal:AbortSignal.timeout(5000),calls:[{type:'tool-call',id:crypto.randomUUID(),name,arguments:JSON.stringify(args)}]})
+    const batch = await ctx.tools.execute({agent,toolStep,signal:AbortSignal.timeout(90000),calls:[{type:'tool-call',id:crypto.randomUUID(),name,arguments:JSON.stringify(args)}]})
     const result = batch.results[0].result
     if (result.isError) throw Error(result.error.message)
     return result.content.map(item=>item.text).join('')
